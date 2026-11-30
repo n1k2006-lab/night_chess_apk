@@ -87,22 +87,11 @@ jobs:
         run: |
           if [ -f "assets/icon.png" ]; then
             npx capacitor-assets generate --android --iconBackgroundColor '#090d16' --iconBackgroundColorDark '#090d16' --splashBackgroundColor '#090d16' --splashBackgroundColorDark '#090d16' || true
-            python3 - << 'PYEOF'
-import os, shutil
-
-src = "assets/icon.png"
-res_root = "android/app/src/main/res"
-if os.path.exists(src) and os.path.isdir(res_root):
-    for d in os.listdir(res_root):
-        if d.startswith("mipmap-"):
-            target = os.path.join(res_root, d, "ic_launcher.png")
-            target_round = os.path.join(res_root, d, "ic_launcher_round.png")
-            target_fg = os.path.join(res_root, d, "ic_launcher_foreground.png")
-            os.makedirs(os.path.dirname(target), exist_ok=True)
-            shutil.copy2(src, target)
-            shutil.copy2(src, target_round)
-            shutil.copy2(src, target_fg)
-PYEOF
+            for d in android/app/src/main/res/mipmap-*/; do
+              cp assets/icon.png "$d/ic_launcher.png"
+              cp assets/icon.png "$d/ic_launcher_round.png"
+              cp assets/icon.png "$d/ic_launcher_foreground.png"
+            done
           fi
 
       - name: Allow cleartext in AndroidManifest
@@ -128,30 +117,28 @@ PYEOF
         run: |
           BUILD_GRADLE="android/app/build.gradle"
           if [ -f "$BUILD_GRADLE" ]; then
-            cat >> "$BUILD_GRADLE" << 'GRADLE_EOF'
-
-            android {
-                signingConfigs {
-                    release {
-                        if (file('release-keystore.jks').exists()) {
-                            storeFile file('release-keystore.jks')
-                            storePassword System.env.RELEASE_STORE_PASSWORD ?: ''
-                            keyAlias System.env.RELEASE_KEY_ALIAS ?: 'nightchess'
-                            keyPassword System.env.RELEASE_KEY_PASSWORD ?: ''
-                        }
-                    }
-                }
-                buildTypes {
-                    release {
-                        if (file('release-keystore.jks').exists()) {
-                            signingConfig signingConfigs.release
-                        }
-                        minifyEnabled false
-                        proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-                    }
-                }
-            }
-GRADLE_EOF
+            echo "" >> "$BUILD_GRADLE"
+            echo "android {" >> "$BUILD_GRADLE"
+            echo "    signingConfigs {" >> "$BUILD_GRADLE"
+            echo "        release {" >> "$BUILD_GRADLE"
+            echo "            if (file('release-keystore.jks').exists()) {" >> "$BUILD_GRADLE"
+            echo "                storeFile file('release-keystore.jks')" >> "$BUILD_GRADLE"
+            echo "                storePassword System.env.RELEASE_STORE_PASSWORD ?: ''" >> "$BUILD_GRADLE"
+            echo "                keyAlias System.env.RELEASE_KEY_ALIAS ?: 'nightchess'" >> "$BUILD_GRADLE"
+            echo "                keyPassword System.env.RELEASE_KEY_PASSWORD ?: ''" >> "$BUILD_GRADLE"
+            echo "            }" >> "$BUILD_GRADLE"
+            echo "        }" >> "$BUILD_GRADLE"
+            echo "    }" >> "$BUILD_GRADLE"
+            echo "    buildTypes {" >> "$BUILD_GRADLE"
+            echo "        release {" >> "$BUILD_GRADLE"
+            echo "            if (file('release-keystore.jks').exists()) {" >> "$BUILD_GRADLE"
+            echo "                signingConfig signingConfigs.release" >> "$BUILD_GRADLE"
+            echo "            }" >> "$BUILD_GRADLE"
+            echo "            minifyEnabled false" >> "$BUILD_GRADLE"
+            echo "            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'" >> "$BUILD_GRADLE"
+            echo "        }" >> "$BUILD_GRADLE"
+            echo "    }" >> "$BUILD_GRADLE"
+            echo "}" >> "$BUILD_GRADLE"
             echo "build.gradle patched for signing"
           else
             echo "build.gradle not found yet"
