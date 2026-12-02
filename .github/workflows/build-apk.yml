@@ -2,7 +2,7 @@ name: Build Android APK
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, feature/night-chess-pro ]
   workflow_dispatch:
     inputs:
       build_type:
@@ -89,8 +89,11 @@ jobs:
               --splashBackgroundColor '#090d16' \
               --splashBackgroundColorDark '#090d16' || true
 
+            rm -rf android/app/src/main/res/mipmap-anydpi-v26
+
             for d in android/app/src/main/res/mipmap-*/; do
               if [ -d "$d" ]; then
+                rm -f "${d}"ic_launcher*.webp "${d}"ic_launcher*.png
                 cp assets/icon.png "${d}ic_launcher.png"
                 cp assets/icon.png "${d}ic_launcher_round.png"
                 cp assets/icon.png "${d}ic_launcher_foreground.png"
